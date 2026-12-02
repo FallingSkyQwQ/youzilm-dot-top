@@ -1527,6 +1527,32 @@ html[data-theme="dark"] .search-overlay {
   margin-bottom: 0;
 }
 
+/* Region-gated content. Hidden by default; the inline region script adds
+   data-region="intl" on <html> only for visitors outside mainland China. */
+.prose .censor {
+  margin: 0 0 0.9em;
+}
+
+.prose .censor__notice {
+  padding: 6px 10px;
+  border: 1px dashed var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.prose .censor__body {
+  display: none;
+}
+
+html[data-region="intl"] .prose .censor__notice {
+  display: none;
+}
+
+html[data-region="intl"] .prose .censor__body {
+  display: block;
+}
+
 .prose .contains-task-list {
   padding-left: 0;
   list-style: none;

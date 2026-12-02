@@ -48,6 +48,7 @@ const LABELS = {
     copied: "已复制",
     copyCode: "复制代码",
     headingLink: "链接到这一节",
+    censor: "此内容在您所在地区不可见。",
     about: "关于",
     now: "现在",
   },
@@ -56,6 +57,7 @@ const LABELS = {
     copied: "Copied",
     copyCode: "Copy code",
     headingLink: "Link to this section",
+    censor: "This content isn’t available in your region.",
     about: "About",
     now: "Now",
   },
@@ -128,6 +130,7 @@ function rehypeCollectToc(toc) {
   return (tree) => {
     visit(tree, "element", (node) => {
       if (node.tagName !== "h2" && node.tagName !== "h3") return;
+      if (node.properties?.["data-censored"] !== undefined) return;
       const id = node.properties?.id;
       if (!id || id === "footnote-label") return;
       toc.push({
@@ -136,6 +139,135 @@ function rehypeCollectToc(toc) {
         depth: Number(node.tagName.slice(1)),
       });
     });
+  };
+}
+
+const CENSOR_OPEN = /^ {0,3}<censor>\s*$/;
+const CENSOR_CLOSE = /^ {0,3}<\/censor>\s*$/;
+
+/**
+ * Rewrite standalone <censor> blocks so the Markdown between them is parsed
+ * normally, and produce a version without those blocks for word counts.
+ *
+ * Tags inside fenced code are left alone; tags indented four spaces are
+ * treated as code too.
+ */
+function transformCensorSource(source) {
+  const lines = source.split(/\r?\n/);
+  const marked = [];
+  const visible = [];
+  let fence = null;
+  let depth = 0;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const fenceMatch = trimmed.match(/^(`{3,}|~{3,})/);
+
+    if (fence) {
+      marked.push(line);
+      if (depth === 0) visible.push(line);
+      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
+        fence = null;
+      }
+      continue;
+    }
+
+    if (fenceMatch) {
+      fence = fenceMatch[1];
+      marked.push(line);
+      if (depth === 0) visible.push(line);
+      continue;
+    }
+
+    if (CENSOR_OPEN.test(line)) {
+      depth += 1;
+      // Blank lines let the Markdown between the tags parse normally. The
+      // class marks blocks that belong to posts and should be transformed.
+      marked.push("", '<censor class="md-censor">', "");
+      continue;
+    }
+
+    if (CENSOR_CLOSE.test(line)) {
+      if (depth === 0) {
+        warn("found </censor> without a matching <censor>; ignoring it");
+        continue;
+      }
+      depth -= 1;
+      marked.push("", "</censor>", "");
+      continue;
+    }
+
+    marked.push(line);
+    if (depth === 0) visible.push(line);
+  }
+
+  if (depth > 0) {
+    warn("<censor> is not closed; the rest of the document is treated as sensitive");
+  }
+
+  return { marked: marked.join("\n"), visible: visible.join("\n") };
+}
+
+/**
+ * rehype plugin: turn <censor> elements into a notice plus a body wrapper.
+ * Headings inside the block are marked so the TOC can skip them.
+ */
+function rehypeCensor(notice) {
+  function wrapCensor(node) {
+    visit(node, "element", (child) => {
+      if (child.tagName !== "h2" && child.tagName !== "h3") return;
+      child.properties = child.properties || {};
+      child.properties["data-censored"] = "";
+    });
+
+    return {
+      type: "element",
+      tagName: "div",
+      properties: { className: ["censor"] },
+      children: [
+        {
+          type: "element",
+          tagName: "div",
+          properties: { className: ["censor__notice"] },
+          children: [{ type: "text", value: String(notice) }],
+        },
+        {
+          type: "element",
+          tagName: "div",
+          properties: { className: ["censor__body"] },
+          children: node.children || [],
+        },
+      ],
+    };
+  }
+
+  // A <censor> written inline in a paragraph is left untouched.
+  function isInline(parent) {
+    if (!parent.tagName) return false;
+    return parent.tagName === "p" || /^h[1-6]$/.test(parent.tagName);
+  }
+
+  return (tree) => {
+    function walk(parent) {
+      if (!parent.children) return;
+      parent.children = parent.children.map((child) => {
+        if (child.type !== "element") return child;
+        const className = child.properties?.className;
+        const marked =
+          child.tagName === "censor" &&
+          Array.isArray(className) &&
+          className.includes("md-censor");
+        if (marked && !isInline(parent)) {
+          const wrapped = wrapCensor(child);
+          walk(wrapped);
+          return wrapped;
+        }
+        walk(child);
+        return child;
+      });
+    }
+
+    walk(tree);
   };
 }
 
@@ -361,6 +493,7 @@ function getProcessor(lang) {
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypePreserveMeta)
     .use(rehypeRaw)
+    .use(rehypeCensor, options.censor)
     .use(rehypeSlug)
     .use(rehypeCollectToc, toc)
     .use(rehypeAutolinkHeadings, {
@@ -394,12 +527,19 @@ function getProcessor(lang) {
   return entry;
 }
 
-export async function renderMarkdown(source, lang) {
+export async function renderMarkdown(source, lang, { censor = false } = {}) {
   const { processor, toc } = getProcessor(lang);
   toc.length = 0;
-  const file = await processor.process(source);
+  const transformed = censor
+    ? transformCensorSource(source)
+    : { marked: source, visible: source };
+  const file = await processor.process(transformed.marked);
   const plain = mdastToString(
-    unified().use(remarkParse).use(remarkGfm).use(remarkMath).parse(source),
+    unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .use(remarkMath)
+      .parse(transformed.visible),
   )
     .replace(/\s+/g, " ")
     .trim();
@@ -447,7 +587,7 @@ async function loadPosts(tags) {
         }
       }
 
-      const rendered = await renderMarkdown(content, lang);
+      const rendered = await renderMarkdown(content, lang, { censor: true });
       posts.push({
         lang,
         slug,

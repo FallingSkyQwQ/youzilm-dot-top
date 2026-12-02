@@ -5,6 +5,7 @@ import "@/styles/globals.css";
 import { SiteShell } from "@/components/site-shell";
 import { notoSerif } from "@/lib/fonts";
 import { layoutMetadata } from "@/lib/metadata";
+import { regionScript } from "@/lib/region-script";
 import { themeScript } from "@/lib/theme-script";
 
 export const metadata: Metadata = layoutMetadata("zh");
@@ -28,6 +29,7 @@ export default function ZhLayout({ children }: { children: React.ReactNode }) {
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: regionScript }} />
         <SiteShell locale="zh">{children}</SiteShell>
       </body>
     </html>
