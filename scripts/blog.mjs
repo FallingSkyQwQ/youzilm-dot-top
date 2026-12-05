@@ -196,6 +196,7 @@ function parsePost(file, lang) {
 }
 
 async function resolvePost(slug, lang) {
+  validateSlug(slug);
   const candidates = ["zh", "en"].filter((candidate) =>
     fs.existsSync(path.join(POSTS, candidate, `${slug}.md`)),
   );
@@ -233,6 +234,7 @@ function groupPosts(lang) {
 }
 
 function getGroup(slug) {
+  validateSlug(slug);
   const versions = {};
   for (const lang of ["zh", "en"]) {
     const file = path.join(POSTS, lang, `${slug}.md`);
@@ -462,7 +464,14 @@ async function cmdNew() {
   if (fs.existsSync(file)) throw new Error(`Already exists: ${path.relative(ROOT, file)}`);
 
   const date = typeof flags.date === "string" ? flags.date : today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Date must look like 2026-11-13.");
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error("Date must be a valid date such as 2026-11-13.");
+  }
 
   const summary =
     typeof flags.summary === "string" ? flags.summary : await ask("Summary (optional)", "");
@@ -565,6 +574,7 @@ async function cmdToggleDraft(publish) {
 async function cmdTranslate() {
   const slug = positionals[0];
   if (!slug) throw new Error("Usage: npm run blog-cli -- translate <slug>");
+  validateSlug(slug);
   const zhFile = path.join(POSTS, "zh", `${slug}.md`);
   const enFile = path.join(POSTS, "en", `${slug}.md`);
   if (!fs.existsSync(zhFile)) throw new Error(`Chinese post not found: ${slug}`);

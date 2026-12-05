@@ -25,6 +25,7 @@ export const SITE = {
   github: config.github,
   x: config.x,
   walineUrl: config.walineUrl,
+  turnstileKey: (config as { turnstileKey?: string }).turnstileKey || "",
   license: config.license,
   licenseUrl: config.licenseUrl,
   startYear: config.startYear,

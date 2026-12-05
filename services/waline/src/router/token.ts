@@ -4,7 +4,9 @@ import { signJwt } from "../middleware/auth.js";
 import { getAvatar, proxyAvatar } from "../utils/avatar.js";
 import { md5 } from "../utils/hash.js";
 import { verifyPassword } from "../utils/password.js";
+import { allowRequest, clientIp, rateLimited } from "../utils/rate-limit.js";
 import { generateSecret, verifyTotp } from "../utils/totp.js";
+import { isEmail, isPassword } from "../utils/validation.js";
 
 export const tokenRoutes = new Hono<{
 	Bindings: Env;
@@ -51,10 +53,20 @@ tokenRoutes.get("/", async (c) => {
  */
 tokenRoutes.post("/", async (c) => {
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const { email, password } = body;
 
-	if (!email || !password) {
-		return c.json({ errno: 1, errmsg: "email and password are required" }, 400);
+	const ip = clientIp(c.req.raw);
+	if (!(await allowRequest(c.env.AUTH_RATE_LIMITER, `login:${ip}`))) {
+		return rateLimited(c);
+	}
+	if (!isEmail(email) || !isPassword(password)) {
+		return c.json(
+			{ errno: 1, errmsg: "email or password is invalid" },
+			400,
+		);
 	}
 
 	const user = await c.env.DB.prepare("SELECT * FROM wl_Users WHERE email = ?")

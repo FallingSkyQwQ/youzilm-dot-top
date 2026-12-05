@@ -52,7 +52,7 @@ npm run deploy    # 部署到 Cloudflare（读取 .env.local）
 npm run admin:check # 对独立后台做 TypeScript 检查
 ```
 
-`npm run blog -- <command>` 仍会把参数转交给 CLI，所以旧命令继续可用；新习惯建议用
+`npm run blog` 现在启动管理后台开发服务器；CLI 请使用
 `npm run blog-cli -- <command>`。
 
 ## 内容结构
@@ -270,6 +270,10 @@ npx wrangler deploy --config wrangler.toml
 ```toml
 SECURE_DOMAINS = "https://youzilm.top,https://www.youzilm.top,https://waline.youzilm.top,http://localhost:3000"
 ```
+
+匿名评论默认进入待审核（`AUDIT=true`），并且评论/登录/注册都有按 IP 的 Workers Rate Limiting。
+如需启用 Turnstile，在 `content/site.json` 填入公开的 `turnstileKey`，并在 Waline Worker 设置
+`TURNSTILE_SECRET`；后台的“站点信息”也可以直接编辑这个公钥。
 
 ### 重置阅读量
 

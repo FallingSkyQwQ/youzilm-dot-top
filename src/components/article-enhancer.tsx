@@ -97,7 +97,7 @@ export function ArticleEnhancer({
       }
 
       const image = target.closest<HTMLImageElement>(".prose img[data-zoomable]");
-      if (image) {
+      if (image && !image.closest("a")) {
         openZoom({ src: image.currentSrc || image.src, alt: image.alt || "" });
       }
     }
@@ -106,7 +106,7 @@ export function ArticleEnhancer({
       if (event.key !== "Enter" && event.key !== " ") return;
       const target = event.target as Element | null;
       const image = target?.closest<HTMLImageElement>(".prose img[data-zoomable]");
-      if (!image) return;
+      if (!image || image.closest("a")) return;
       event.preventDefault();
       openZoom({ src: image.currentSrc || image.src, alt: image.alt || "" });
     }

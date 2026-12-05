@@ -117,7 +117,8 @@ export function ArticleToc({ items, label, closeLabel }: Props) {
       <span className="toc-ring__label" aria-hidden="true">≡</span>
     </button>
     <dialog ref={panelRef} id="article-toc-panel" className="toc-panel" aria-label={label}
-      onCancel={(event) => { event.preventDefault(); setOpen(false); }}>
+      onCancel={(event) => { event.preventDefault(); setOpen(false); }}
+      onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="toc-panel__head">
         <p className="toc__title">{label}</p>
         <button type="button" className="toc-panel__close" onClick={() => setOpen(false)}

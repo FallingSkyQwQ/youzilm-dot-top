@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Locale, SearchLabels as Labels } from "@/lib/i18n";
 import { SearchBox } from "./search-box";
@@ -11,10 +12,19 @@ type Props = {
 
 export function SearchPageClient({ locale, labels }: Props) {
   const params = useSearchParams();
-  const initialQuery = params.get("q") || "";
+  const [initialQuery, setInitialQuery] = useState(params.get("q") || "");
+
+  useEffect(() => {
+    function onPopState() {
+      setInitialQuery(new URLSearchParams(window.location.search).get("q") || "");
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   return (
     <SearchBox
+      key={initialQuery}
       locale={locale}
       labels={labels}
       initialQuery={initialQuery}

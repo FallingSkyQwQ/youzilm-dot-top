@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getPost } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,10 @@ type Statement = {
 
 type ViewsDatabase = {
   prepare(query: string): Statement;
+};
+
+type RateLimitBinding = {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 };
 
 function json(data: unknown, status = 200): Response {
@@ -26,25 +31,41 @@ function cleanPath(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const path = value.trim();
   if (!path.startsWith("/")) return null;
-  if (path.length < 2 || path.length > 200) return null;
+  if (path.length < 2 || path.length > 512) return null;
   if (path.includes("://") || path.includes("\\")) return null;
   return path;
 }
 
-function getDb(): ViewsDatabase | null {
+function getEnv(): {
+  VIEWS_DB?: ViewsDatabase;
+  VIEWS_RATE_LIMITER?: RateLimitBinding;
+} {
   try {
-    const env = getCloudflareContext().env as unknown as {
+    return getCloudflareContext().env as unknown as {
       VIEWS_DB?: ViewsDatabase;
+      VIEWS_RATE_LIMITER?: RateLimitBinding;
     };
-    return env.VIEWS_DB ?? null;
   } catch {
-    return null;
+    return {};
   }
+}
+
+function getDb(): ViewsDatabase | null {
+  return getEnv().VIEWS_DB ?? null;
+}
+
+function isArticlePath(path: string): boolean {
+  const match = path.match(/^\/articles\/([a-z0-9][a-z0-9-]*)$/);
+  if (!match) return false;
+  // zh-only posts are also valid English fallback routes, so either lookup
+  // is enough to prove the slug exists.
+  return Boolean(getPost("zh", match[1]) || getPost("en", match[1]));
 }
 
 export async function GET(request: Request): Promise<Response> {
   const path = cleanPath(new URL(request.url).searchParams.get("path"));
   if (!path) return json({ error: "invalid path" }, 400);
+  if (!isArticlePath(path)) return json({ error: "unknown article" }, 404);
 
   const db = getDb();
   if (!db) return json({ count: 0, enabled: false });
@@ -69,9 +90,21 @@ export async function POST(request: Request): Promise<Response> {
     path = null;
   }
   if (!path) return json({ error: "invalid path" }, 400);
+  if (!isArticlePath(path)) return json({ error: "unknown article" }, 404);
 
-  const db = getDb();
+  const env = getEnv();
+  const db = env.VIEWS_DB;
   if (!db) return json({ count: 0, enabled: false });
+
+  if (env.VIEWS_RATE_LIMITER) {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    try {
+      const allowed = await env.VIEWS_RATE_LIMITER.limit({ key: `views:${ip}` });
+      if (!allowed.success) return json({ error: "too many requests" }, 429);
+    } catch {
+      // A limiter outage should not hide the counter entirely.
+    }
+  }
 
   try {
     await db

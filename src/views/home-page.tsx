@@ -12,6 +12,7 @@ export function HomePage({ locale }: { locale: Locale }) {
 
   return (
     <div className="wrap home">
+      <p className="eyebrow">{d.home.eyebrow}</p>
       <h1 className="home-title">{d.siteName}</h1>
       <p className="home-tagline">
         <strong>{d.home.tagline}</strong>

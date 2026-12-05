@@ -10,6 +10,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { LangSwitch } from "./lang-switch";
+import { MenuIcon } from "./icons";
 import { SearchDialog } from "./search-dialog";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -22,6 +23,7 @@ export function HeaderClient({ locale, dict }: Props) {
   const pathname = usePathname() || "/";
   const stripped = stripLocale(pathname);
   const [searchPath, setSearchPath] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const searchOpen = searchPath === pathname;
 
   const nav = [
@@ -45,6 +47,7 @@ export function HeaderClient({ locale, dict }: Props) {
         event.preventDefault();
         setSearchPath(pathname);
       }
+      if (event.key === "Escape") setMenuOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -54,13 +57,18 @@ export function HeaderClient({ locale, dict }: Props) {
 
   return (
     <>
-      <nav className="site-nav" aria-label={dict.navLabel}>
+      <nav
+        id="site-nav"
+        className={menuOpen ? "site-nav is-open" : "site-nav"}
+        aria-label={dict.navLabel}
+      >
         {nav.map((item) => (
           <Link
             key={item.key}
             href={item.href}
             className={isActive(item.match) ? "site-nav__link is-active" : "site-nav__link"}
             aria-current={isActive(item.match) ? "page" : undefined}
+            onClick={() => setMenuOpen(false)}
           >
             {dict.nav[item.key]}
           </Link>
@@ -68,6 +76,18 @@ export function HeaderClient({ locale, dict }: Props) {
       </nav>
 
       <div className="site-actions">
+        <button
+          type="button"
+          className="plain-button menu-toggle"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          aria-controls="site-nav"
+          aria-label={dict.actions.menu}
+          title={dict.actions.menu}
+        >
+          <MenuIcon />
+          <span>{dict.actions.menu}</span>
+        </button>
         <button
           type="button"
           className="plain-button"

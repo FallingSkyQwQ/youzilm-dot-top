@@ -74,10 +74,19 @@ articleRoutes.get("/", async (c) => {
  */
 articleRoutes.post("/", async (c) => {
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const { path, type = "time", action = "inc" } = body;
 
-	if (!path) {
-		return c.json({ errno: 1, errmsg: "path is required" }, 400);
+	if (
+		typeof path !== "string" ||
+		!path.startsWith("/") ||
+		path.includes("://") ||
+		path.length < 1 ||
+		path.length > 1024
+	) {
+		return c.json({ errno: 1, errmsg: "path is invalid" }, 400);
 	}
 
 	if (!VALID_FIELDS.has(type)) {

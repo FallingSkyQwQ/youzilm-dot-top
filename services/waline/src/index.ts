@@ -12,6 +12,7 @@ import { userRoutes } from "./router/user.js";
 import { getAdminPage } from "./ui/admin-panel.js";
 import { getCustomSettingsPage } from "./ui/custom-admin.js";
 import { getWalinePage } from "./ui/waline-page.js";
+import { getSettings } from "./router/settings.js";
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -41,6 +42,9 @@ app.use(
 app.use("*", async (c, next) => {
 	await next();
 	c.header("x-waline-version", "1.1.0");
+	c.header("X-Content-Type-Options", "nosniff");
+	c.header("Referrer-Policy", "no-referrer");
+	c.header("X-Frame-Options", "DENY");
 });
 
 // Auth middleware - parse JWT on all routes (non-blocking, skips if no token)
@@ -78,8 +82,11 @@ app.get("/ui/*", async (c) => {
 });
 
 // Waline frontend UI (root page)
-app.get("/", (c) => {
-	return c.html(getWalinePage());
+app.get("/", async (c) => {
+	const settings = await getSettings(c.env.DB, ["waline_client_version"]).catch(
+		() => ({} as Record<string, string>),
+	);
+	return c.html(getWalinePage(settings.waline_client_version));
 });
 
 export default app;

@@ -38,15 +38,19 @@ export async function getAdminPage(
 		.replace(/^npm:@waline\/admin@?/, "")
 		.replace(/^@/, "")
 		.trim();
+	const safeVersion = /^(?:v?\d+(?:\.\d+)*|latest)$/.test(cleanVersion)
+		? cleanVersion
+		: "latest";
 	const adminScript =
-		cleanVersion && cleanVersion !== "latest"
-			? `//unpkg.com/@waline/admin@${cleanVersion}`
+		safeVersion && safeVersion !== "latest"
+			? `//unpkg.com/@waline/admin@${safeVersion}`
 			: "//unpkg.com/@waline/admin";
 
 	return `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <title>Waline Management System</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
 ${showWorker ? `  <style>.wk-badge{display:inline-block;margin-right:8px;padding:1px 8px;background:#f97316;color:#fff;font-size:11px;border-radius:10px;vertical-align:middle;font-weight:normal;letter-spacing:.5px;line-height:18px}</style>` : ""}

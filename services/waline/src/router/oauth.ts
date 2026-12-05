@@ -195,8 +195,15 @@ oauthRoutes.get("/", async (c) => {
 
 /** Ensure redirect is a safe relative path (prevent open redirect attacks) */
 function sanitizeRedirect(input: string | undefined): string {
-	if (!input?.startsWith("/") || input.startsWith("//")) return "/ui";
-	return input;
+	if (!input || !input.startsWith("/") || input.startsWith("//")) return "/ui";
+	if (input.includes("\\") || /[\r\n]/.test(input)) return "/ui";
+	try {
+		const url = new URL(input, "https://waline.invalid");
+		if (url.origin !== "https://waline.invalid") return "/ui";
+		return `${url.pathname}${url.search}${url.hash}`;
+	} catch {
+		return "/ui";
+	}
 }
 
 function getSocialField(type: string): string | null {

@@ -29,7 +29,7 @@
 	"license": "MIT",
 	"dependencies": {
 		"bcryptjs": "^3.0.3",
-		"hono": "^4.12.9"
+		"hono": "^4.13.23"
 	},
 	"engines": {
 		"node": ">=20.0.0",
@@ -41,10 +41,10 @@
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.16",
 		"@cloudflare/vitest-pool-workers": "^0.16.13",
-		"@cloudflare/workers-types": "^4.20260604.1",
+		"@cloudflare/workers-types": "^5.20261201.1",
 		"@vitest/coverage-istanbul": "^4.1.8",
 		"typescript": "^6.0.2",
 		"vitest": "^4.1.8",
-		"wrangler": "^4.97.0"
+		"wrangler": "^4.171.0"
 	}
 }

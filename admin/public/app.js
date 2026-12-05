@@ -17,7 +17,7 @@ async function api(route, data) {
   return result;
 }
 function field(label, name, value = "", type = "text", full = false) {
-  const id = "field-" + name.replaceAll(".", "-");
+  const id = "field-" + String(name).replace(/[^a-zA-Z0-9_.-]/g, "-").replaceAll(".", "-");
   const input = type === "textarea" ? '<textarea id="' + id + '" name="' + esc(name) + '">' + esc(value) + '</textarea>' : '<input id="' + id + '" name="' + esc(name) + '" type="' + type + '" value="' + esc(value) + '">';
   return '<div class="field' + (full ? " full" : "") + '"><label for="' + id + '">' + esc(label) + '</label>' + input + '</div>';
 }
@@ -90,6 +90,9 @@ function renderRoute() {
   selectRoute(names[route] ? route : "dashboard");
   state.editor = null;
   ({ dashboard: renderDashboard, articles: renderArticles, pages: renderPages, tags: renderTags, projects: renderProjects, links: renderLinks, media: renderMedia, site: renderSite, ui: renderUi, comments: renderComments, deployments: renderDeployments, settings: renderSettings }[state.route])();
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  $("#main").focus({ preventScroll: true });
 }
 async function navigate(route) {
   if (state.editor?.dirty && !await modal("离开编辑器？", "<p>修改尚未保存到 GitHub。本机草稿会保留，你可以稍后继续编辑。</p>", "保留草稿并离开")) return;
@@ -270,7 +273,7 @@ async function removeItem(kind, group, index) {
 }
 function renderSite() {
   const site = getJson("content/site.json", {});
-  const labels = { name: "站点名称", author: "作者", tagline: "标语", description: "站点描述", bio: "个人简介", now: "现在的近况", url: "博客网址", github: "GitHub", x: "X", walineUrl: "评论服务网址", license: "内容许可证", licenseUrl: "许可证网址", startYear: "起始年份" };
+  const labels = { name: "站点名称", author: "作者", tagline: "标语", description: "站点描述", bio: "个人简介", now: "现在的近况", url: "博客网址", github: "GitHub", x: "X", walineUrl: "评论服务网址", license: "内容许可证", licenseUrl: "许可证网址", startYear: "起始年份", turnstileKey: "Turnstile 公钥（留空不启用）" };
   $("#main").innerHTML = pageHead("站点信息", "名字、介绍与联系方式。") + pendingBar("content/site.json") + '<form id="site-form"><div class="card"><div class="fields">' + Object.entries(site).map(([key, value]) => typeof value === "object" ? ["zh", "en"].map(l => field((labels[key] || key) + (l === "zh" ? " · 中文" : " · English"), key + "." + l, value[l], ["description", "bio", "now"].includes(key) ? "textarea" : "text")).join("") : field(labels[key] || key, key, value, typeof value === "number" ? "number" : "text")).join("") + '</div></div></form>';
 }
 function setPath(object, path, value) { const parts = path.split("."); let node = object; for (const part of parts.slice(0, -1)) node = node[part] ||= {}; node[parts.at(-1)] = value; }
@@ -318,7 +321,7 @@ async function renderComments() {
     const result = await api("comments?" + params); if (state.route !== "comments") return;
     state.comments = result.data.data;
     $("#main").innerHTML = pageHead("评论", "审核、回复与整理留言。") +
-      '<div class="toolbar"><select id="comment-status" aria-label="评论状态"><option value="">全部评论</option><option value="waiting">待审核</option><option value="approved">已通过</option><option value="spam">垃圾评论</option></select><input id="comment-path" type="search" placeholder="按页面路径筛选，如 /guestbook" aria-label="评论页面路径" value="' + esc(state.commentPath) + '">' + button("filter-comments", "筛选") + '</div>' +
+      '<div class="toolbar"><select id="comment-status" aria-label="评论状态"><option value="">全部评论</option><option value="waiting">待审核</option><option value="approved">已通过</option><option value="spam">垃圾评论</option></select><input id="comment-path" type="search" placeholder="按页面路径筛选，如 /guestbook" aria-label="评论页面路径" value="' + esc(state.commentPath) + '">' + button("filter-comments", "筛选") + '<span class="muted">待审核 ' + Number(result.data.waitingCount || 0) + ' · 垃圾 ' + Number(result.data.spamCount || 0) + '</span></div>' +
       (state.comments.length ? state.comments.map(row => '<article class="card comment"><div class="card-head"><strong>' + esc(row.nick) + '</strong>' + badge(row.status) + '</div><p class="comment-meta">#' + row.objectId + ' · ' + esc(row.url) + ' · ' + esc(row.insertedAt) + '</p><div class="comment-content">' + esc(row.orig || row.comment) + '</div><div class="inline-actions">' + button("comment-action", "通过", 'data-op="approve" data-id="' + row.objectId + '"') + button("comment-action", "回复", 'data-op="reply" data-id="' + row.objectId + '"') + button("comment-action", "标记垃圾", 'data-op="spam" data-id="' + row.objectId + '"') + button("comment-action", "删除", 'data-op="delete" data-id="' + row.objectId + '"', "danger") + '</div></article>').join("") : '<div class="empty">这个筛选条件下没有评论。</div>') +
       '<div class="toolbar">' + button("comment-page", "上一页", 'data-page="' + Math.max(1, state.commentPage - 1) + '"') + '<span>' + state.commentPage + ' / ' + Math.max(1, result.data.totalPages) + '</span>' + button("comment-page", "下一页", 'data-page="' + Math.min(Math.max(1, result.data.totalPages), state.commentPage + 1) + '"') + '</div>';
     $("#comment-status").value = state.commentStatus;
@@ -328,6 +331,13 @@ async function renderComments() {
       $("#main").innerHTML = pageHead("评论", "暂时无法读取评论。") + '<div class="card"><p class="error">' + esc(error.message) + '</p>' + button("retry-comments", "重新加载") + '</div>';
       return;
     }
+    // A 401 can mean either "admin session expired" or "Waline session
+    // required". Check the admin session before showing the Waline login
+    // form, otherwise expired admins get stuck in a login loop.
+    try {
+      const session = await api("session");
+      if (!session.authenticated) { showLogin(); return; }
+    } catch { /* Fall through to the Waline login form. */ }
     $("#main").innerHTML = pageHead("评论", "使用现有 Waline 管理员账号连接评论服务。") +
       '<form id="comment-login" class="card"><p class="muted">' + esc(error.message) + '</p>' + field("管理员邮箱", "email", "", "email") + field("密码", "password", "", "password") + field("二步验证码（如已开启）", "code") + '<button class="primary" type="submit">连接评论服务</button></form>';
   }
@@ -358,6 +368,7 @@ function renderSettings() {
 }
 const snippets = { heading: "\n\n## 新章节\n\n", code: "\n\n```text\n代码\n```\n\n", table: "\n\n| 标题 | 内容 |\n| --- | --- |\n| 示例 | 示例 |\n\n", image: "\n\n![图片说明](/images/example.png \"图注\")\n\n", quote: "\n\n> 引用内容\n\n", details: "\n\n<details>\n<summary>展开阅读</summary>\n\n内容\n\n</details>\n\n", math: "\n\n$$\na^2 + b^2 = c^2\n$$\n\n", footnote: "文字[^1]\n\n[^1]: 脚注内容\n" };
 document.addEventListener("input", event => {
+  if (event.isComposing) return;
   if (event.target.closest("#editor-form")) { syncEditor(); if (event.target.id === "markdown") { updateOutline(); clearTimeout(previewTimer); previewTimer = setTimeout(refreshPreview, 600); } }
   if (event.target.closest("#site-form")) { const data = clone(getJson("content/site.json", {})); for (const [key, value] of new FormData($("#site-form"))) setPath(data, key, key === "startYear" ? Number(value) : value); state.pending["content/site.json"] = data; }
   if (event.target.dataset.uiKey) { const data = clone(getJson("content/ui.json", { zh: {}, en: {} })), l = state.uiLocale || "zh"; data[l] ||= {}; if (event.target.value) setPath(data[l], event.target.dataset.uiKey, event.target.value); else deletePath(data[l], event.target.dataset.uiKey); state.pending["content/ui.json"] = data; }
@@ -379,7 +390,13 @@ document.addEventListener("submit", async event => {
   if (event.target.id === "editor-form") event.preventDefault();
   if (event.target.id === "comment-login") {
     event.preventDefault();
-    try { await api("comments/login", Object.fromEntries(new FormData(event.target))); await renderComments(); } catch (error) { toast(error.message); }
+    try { await api("comments/login", Object.fromEntries(new FormData(event.target))); await renderComments(); }
+    catch (error) {
+      if (error.status === 401) {
+        try { const session = await api("session"); if (!session.authenticated) { showLogin(); return; } } catch { /* Show the original error. */ }
+      }
+      toast(error.message);
+    }
   }
 });
 document.addEventListener("keydown", event => {

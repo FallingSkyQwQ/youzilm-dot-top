@@ -6,7 +6,7 @@ import { signSession, verifySession, authenticate, checkOrigin } from "../admin/
 import worker from "../admin/worker";
 import { HttpError, type Env } from "../admin/types";
 import { readingProgress } from "../src/lib/reading-progress";
-import { buildSearchRecords } from "../scripts/build-content.mjs";
+import { buildSearchRecords, renderMarkdown } from "../scripts/build-content.mjs";
 
 const head = "a".repeat(40), nextHead = "b".repeat(40);
 const env = { GITHUB_OWNER: "owner", GITHUB_REPO: "blog", GITHUB_TOKEN: "test-token", GITHUB_BRANCH: "main",
@@ -94,6 +94,15 @@ test("Markdown previews preserve math and remove raw HTML and executable link pr
   assert(!html.includes('href="javascript:'));
   assert(html.includes('href="https://example.com"'));
   assert(html.includes('src="/images/test.png"'));
+});
+test("content build sanitizes raw HTML but keeps allowed details blocks", async () => {
+  const { html } = await renderMarkdown(
+    '<script>alert(1)</script>\n\n<details><summary>More</summary>Body</details>',
+    "zh",
+  );
+  assert(!html.includes("<script"));
+  assert(html.includes("<details"));
+  assert(html.includes("<summary"));
 });
 test("reading progress measures body length, including the final section", () => {
   assert.equal(readingProgress(100, 2000, 800), 0);

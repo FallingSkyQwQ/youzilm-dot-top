@@ -1,6 +1,22 @@
 {
-  "generatedAt": "2026-11-14T11:44:14.314Z",
+  "generatedAt": "2026-12-05T00:35:54.636Z",
   "records": [
+    {
+      "id": "zh:post:wikipedia-s-multilingual-feature-is-a-heinous-crime",
+      "kind": "post",
+      "lang": "zh",
+      "sourceLang": "zh",
+      "slug": "wikipedia-s-multilingual-feature-is-a-heinous-crime",
+      "title": "Wikipedia 的多语言功能罪大恶极",
+      "summary": "在 Wikipedia 找词条时总被跳转到文言、吴语等冷门语言版本，页面看不懂还得手动切换。多语言本是好事，但被滥用就成了灾难。",
+      "date": "2026-11-21",
+      "tags": [
+        "essay",
+        "notes"
+      ],
+      "content": "这两天想给自己要做的东西找个好点的名字，遂在 Google 上搜索各种东西的名字然后跳转到 Wikipedia 上去翻词条（很诡异的起名方式）此时令人晕厥的是，我跳转进了一个我很陌生的页面，他不是 Wikipedia 默认的白色背景的页面,而是一个米黄色背景的页面。再定睛一看，网址是他妈的zh-classical.wikipedia.org而不是zh.wikipedia.org且左上角赫然写着“典 大 基 维”维基大典正文的内容也是通篇使用文言书写我感到十分有九分的疑惑，21世纪还会有人日常使用文言进行沟通交流？？？所以 Wikipedia 的神必社区给各个词条加入文言，大抵不是因为其中有一位试图变成古代中国封建王朝中的一分子的人，抑或是从古代中国激活什么穿越至现代，用文言编写百科能让自己变强的系统并穿越而来的人思考良久之后，大致思考出了一个促使这群神必做出这种操作的大概是想要模仿 Minecraft没错没错，Minecraft 的各种语言当中，就有:文言lolcat莎士比亚英语倒转英语海盗英语但是！Minecraft 是一款游戏,往里面加一大堆自创出来的狗屎语言都无伤大雅Wikipedia 是正正经经的百科，他的关于页面都写着提供所有领域的知识以飨读者所以他是一个提供知识的网站，对吧谁他妈的会每天用文言，吴语，客家话去看 Wikipedia ?我不反对这些语言的词条的存在，但搜索结果出现这些非常用语言的频率几乎是超过了常用语言看个词条，还得先在颅内进行一次翻译，将他正常的转至zh-cn或者en-us等人类可以直接理解的语言才能理解，完全的反人类设计特别是方言，你甚至需要读出来才能知道是什么意思这些词条的质量也相比其他常用语言低了一大截，实用性几乎为零最傻逼的是，Google 上抓到的结果，很多都是这种不是正常去获取信息，知识的人类应该阅读的语种的页面，导致打开这些傻逼词条的时候一脸懵逼，再花费巨量时间切换到正常语言虽说，是有些办法可以避免这一情况的产生，但是...谁会想到 Wikipedia 会有这些语言，Google 给你展示的也是这些语言的？本来是方便使用不同语言的人的多语言功能，被不合时宜的使用，便是灾难。",
+      "url": "/articles/wikipedia-s-multilingual-feature-is-a-heinous-crime"
+    },
     {
       "id": "zh:page:about",
       "kind": "page",
@@ -24,8 +40,24 @@
       "summary": "最近在做的事。",
       "date": "2026-11-13",
       "tags": [],
-      "content": "这个页面记录我最近在做的事，不定时更新。现在写这个blog研究研究 Raylib, 看看能不能搓个小游戏出来折腾一些 llm 全自动泔水生成器最近看过刘慈欣的《时间移民》这个页面/now 页面的想法来自 Derek Sivers。它比“关于”页更临时。",
+      "content": "这个页面记录我最近在做的事，不定时更新。现在写这个blog研究研究 Raylib, 看看能不能搓个小游戏出来折腾一些 llm 全自动泔水生成器最近读过安迪·威尔的三本书读完 2/3，还差《月球城市》这个页面/now 页面的想法来自 Derek Sivers。它比“关于”页更临时。",
       "url": "/now"
+    },
+    {
+      "id": "en:post:wikipedia-s-multilingual-feature-is-a-heinous-crime",
+      "kind": "post",
+      "lang": "en",
+      "sourceLang": "en",
+      "slug": "wikipedia-s-multilingual-feature-is-a-heinous-crime",
+      "title": "Wikipedia 的多语言功能罪大恶极",
+      "summary": "When I look up entries on Wikipedia, I keep getting redirected to obscure language versions like Classical Chinese or Wu Chinese. I can’t understand the page and have to switch languages manually. Multilingual support is a good thing in itself, but when it’s abused, it becomes a disaster.\n",
+      "date": "2026-11-21",
+      "tags": [
+        "essay",
+        "notes"
+      ],
+      "content": "These past couple of days I’ve been trying to find a good name for something I’m making, so I searched Google for names of various things and jumped to Wikipedia to browse entries (a very weird way to name things).What made me lose my mind was that I landed on a page that felt completely unfamiliar. It wasn’t Wikipedia’s default white-background page, but a beige-background page.Then I looked closer, and the URL was fuckingzh-classical.wikipedia.orginstead ofzh.wikipedia.orgAnd the upper left corner prominently said “典 大 基 维”维基大典The body text was written entirely in Classical Chinese.I was TOTALY FUCKING confused: would anyone in the 21st century still use Classical Chinese for daily communication???So the mysterious Wikipedia community adding Classical Chinese to various entries is probably not because one of them is trying to become a member of an ancient Chinese feudal dynasty, or because someone activated some kind of system from ancient China that transmigrated them into the modern era, where writing an encyclopedia in Classical Chinese makes them stronger, and then they came here via transmigration.After thinking for a long time, I roughly figured out that what probably drove these weirdos to do this was a desire to imitate Minecraft.That’s right, Minecraft has all kinds of languages, including:Classical ChineselolcatShakespearean EnglishReversed EnglishPirate EnglishBut!Minecraft is a game. Adding a bunch of made-up bullshit languages to it does no harm.Wikipedia is a serious encyclopedia. Its About page (Chinese) even says:provides knowledge in all fields for its readersSo it’s a site that provides knowledge, right?WHO THE FUCK reads Wikipedia every day in Classical Chinese, Wu Chinese, or Hakka?I don’t oppose the existence of entries in these languages, but search results show up in these very uncommon languages almost more often than in common languages.To read an entry, I first have to do a translation inside my head into zh-cn or en-us or some other language humans can directly understand. It’s a completely anti-human design.Especially dialects—you even have to read them out loud to know what they mean.The quality of these entries is also far lower than in other commonly used languages, and their practical value is almost zero.THE DUMBEST FUCKING PART is that many results Google grabs are pages in languages that a human trying to obtain information and knowledge normally shouldn’t be reading, so when I open these shitty entries I’m completely baffled, and then I spend a huge amount of time switching to a normal language.Although there are some ways to avoid this situation, but...Who would have thought Wikipedia would have these languages, and that Google would show you results in them?A multilingual feature originally meant to make things convenient for people who use different languages becomes a disaster when used inappropriately.",
+      "url": "/en/articles/wikipedia-s-multilingual-feature-is-a-heinous-crime"
     },
     {
       "id": "en:page:about",
@@ -50,7 +82,7 @@
       "summary": "What I am doing lately.",
       "date": "2026-11-13",
       "tags": [],
-      "content": "This page records what I am doing lately, updated irregularly.NowWriting this blogLooking into Raylib to see if I can cobble together a small gameTinkering with fully automatic LLM slop generatorsRecently readThe Time Migration by Liu CixinAbout this pageThe /now page is an idea from Derek Sivers. It is more temporary than an about page。",
+      "content": "This page records what I am doing lately, updated irregularly.NowWriting this blogLooking into Raylib to see if I can cobble together a small gameTinkering with fully automatic LLM slop generatorsRecently readFinished 2 of Andy Weir's 3 books; still need ArtemisAbout this pageThe /now page is an idea from Derek Sivers. It is more temporary than an about page.",
       "url": "/en/now"
     }
   ]

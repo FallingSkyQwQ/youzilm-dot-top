@@ -410,6 +410,12 @@ window.__I18N = {
   // --- Auth gate ---
   var urlToken = new URLSearchParams(location.search).get('token');
   var token = urlToken || localStorage.getItem('TOKEN') || sessionStorage.getItem('TOKEN');
+  // Keep the one-time URL token out of history and subsequent Referer values.
+  if (urlToken) {
+    var cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('token');
+    history.replaceState(null, '', cleanUrl.toString());
+  }
 
   function showUnauthorized() {
     document.getElementById('auth-loading').innerHTML = '<span style="color:#ef4444">' + t('unauthorized') + '</span>';
@@ -552,11 +558,18 @@ window.__I18N = {
       populateForm(s);
 
       var overrides = sr.env_overrides || [];
-      var overrideDisabledFields = ['akismet_key','spam_mode','llm_skip_admin','llm_endpoint','llm_api_key','llm_model','llm_prompt'];
-      overrideDisabledFields.forEach(function(k) {
+      var overrideFields = {
+        akismet_key: 'set-akismet-key',
+        spam_mode: 'set-spam-mode',
+        llm_skip_admin: 'set-llm-skip-admin',
+        llm_endpoint: 'set-llm-ep',
+        llm_api_key: 'set-llm-key',
+        llm_model: 'set-llm-model',
+        llm_prompt: 'set-llm-prompt',
+      };
+      Object.keys(overrideFields).forEach(function(k) {
         if (overrides.indexOf(k) !== -1) {
-          var el = document.getElementById('set-' + k) ||
-                   document.getElementById('set-' + k.replace(/_/g, '-'));
+          var el = document.getElementById(overrideFields[k]);
           if (el) { el.disabled = true; el.title = t('envOverride'); }
         }
       });

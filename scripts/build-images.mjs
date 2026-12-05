@@ -10,6 +10,15 @@ import toIco from "png-to-ico";
 
 const ROOT = process.cwd();
 const SOURCE = path.join(ROOT, "assets", "icon.png");
+const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "site.json"), "utf8"));
+
+function xml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
 
 function monogram(size) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
@@ -40,13 +49,13 @@ async function main() {
 
   const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#ffffff"/>
-  <text x="80" y="120" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="4">EST. 2026</text>
+  <text x="80" y="120" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="4">EST. ${xml(SITE.startYear || 2026)}</text>
   <text x="78" y="286" fill="#2f4f4f" font-family="Georgia, 'Times New Roman', serif" font-size="108" letter-spacing="-2">youzilm</text>
-  <text x="80" y="356" fill="#000000" font-family="Georgia, 'Times New Roman', serif" font-size="34">写代码，也写字。</text>
-  <text x="80" y="398" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="1">youzilm.top</text>
+  <text x="80" y="356" fill="#000000" font-family="Georgia, 'Times New Roman', serif" font-size="34">${xml(SITE.tagline?.zh || "Life is short.")}</text>
+  <text x="80" y="398" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="1">${xml(new URL(SITE.url || "https://youzilm.top").host)}</text>
   <line x1="80" y1="462" x2="1120" y2="462" stroke="#b8b8b8" stroke-width="1"/>
-  <text x="80" y="506" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="17">notes on code, projects, and everything else</text>
-  <text x="1120" y="570" text-anchor="end" fill="#444444" font-family="Georgia, 'Times New Roman', serif" font-size="16">柚子的blog</text>
+  <text x="80" y="506" fill="#444444" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="17">${xml(SITE.description?.en || "notes on code, projects, and everything else")}</text>
+  <text x="1120" y="570" text-anchor="end" fill="#444444" font-family="Georgia, 'Times New Roman', serif" font-size="16">${xml(SITE.name?.zh || "柚子的blog")}</text>
 </svg>`;
 
   await sharp(Buffer.from(og)).png({ compressionLevel: 9 }).toFile(path.join(ROOT, "public", "og.png"));

@@ -62,9 +62,12 @@ export function validateFile(path: string, content: string) {
   try { value = JSON.parse(content); } catch { fail("JSON 格式无效。"); }
   if (path.endsWith("/site.json")) {
     const data = object(value);
+    const allowed = new Set(["url", "name", "author", "tagline", "description", "bio", "now", "github", "x", "walineUrl", "license", "licenseUrl", "startYear", "turnstileKey"]);
+    for (const key of Object.keys(data)) if (!allowed.has(key)) fail("未知的站点字段：" + key);
     for (const k of ["name", "author", "tagline", "description", "bio", "now"]) bilingual(data[k], k);
     for (const k of ["url", "github", "x", "walineUrl", "licenseUrl"]) url(data[k], k);
     text(data.license, "许可证");
+    if (data.turnstileKey !== undefined) text(data.turnstileKey, "Turnstile Key", true);
     if (!Number.isInteger(data.startYear) || Number(data.startYear) < 1970 || Number(data.startYear) > 9999) fail("起始年份无效。");
   } else if (path.endsWith("/ui.json")) {
     const data = object(value);

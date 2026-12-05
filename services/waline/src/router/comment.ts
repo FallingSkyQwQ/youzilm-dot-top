@@ -13,6 +13,13 @@ import {
 	parseRegion,
 } from "../utils/region.js";
 import { parseUA } from "../utils/ua.js";
+import { allowRequest, clientIp, rateLimited } from "../utils/rate-limit.js";
+import {
+	isShortText,
+	safeHttpUrl,
+	safePagePath,
+	verifyTurnstile,
+} from "../utils/validation.js";
 import { getSettings } from "./settings.js";
 
 export const commentRoutes = new Hono<{
@@ -49,48 +56,63 @@ commentRoutes.get("/", async (c) => {
  */
 commentRoutes.post("/", async (c) => {
 	const body = await c.req.json();
-	const { comment, nick, mail, link, url, ua, pid, rid, at: _at } = body;
-
-	if (!url) {
-		return c.json({ errno: 1, errmsg: "url is required" }, 400);
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
 	}
+	const { comment, nick, mail, link, url, ua, pid, rid } = body;
+
+	const ip = clientIp(c.req.raw);
+	if (!(await allowRequest(c.env.COMMENT_RATE_LIMITER, `comment:${ip}`))) {
+		return rateLimited(c);
+	}
+
 	if (!comment) {
 		return c.json({ errno: 1, errmsg: "comment is required" }, 400);
+	}
+	if (!url) {
+		return c.json({ errno: 1, errmsg: "url is required" }, 400);
 	}
 
 	// Field length limits (D1 row max ~1MB, Workers CPU budget is limited for markdown rendering)
 	if (typeof comment !== "string" || comment.length > 65536) {
 		return c.json({ errno: 1, errmsg: "comment is too long (max 64KB)" }, 400);
 	}
-	if (nick && (typeof nick !== "string" || nick.length > 255)) {
+	if (nick && !isShortText(nick)) {
 		return c.json(
 			{ errno: 1, errmsg: "nick is too long (max 255 chars)" },
 			400,
 		);
 	}
-	if (mail && (typeof mail !== "string" || mail.length > 255)) {
+	if (mail && !isShortText(mail)) {
 		return c.json(
 			{ errno: 1, errmsg: "mail is too long (max 255 chars)" },
 			400,
 		);
 	}
-	if (link && (typeof link !== "string" || link.length > 255)) {
-		return c.json(
-			{ errno: 1, errmsg: "link is too long (max 255 chars)" },
-			400,
-		);
+	if (link && !safeHttpUrl(link)) {
+		return c.json({ errno: 1, errmsg: "link must be an http(s) URL" }, 400);
 	}
-	if (url && (typeof url !== "string" || url.length > 1024)) {
-		return c.json(
-			{ errno: 1, errmsg: "url is too long (max 1024 chars)" },
-			400,
-		);
+	const pagePath = safePagePath(url);
+	if (!pagePath) {
+		return c.json({ errno: 1, errmsg: "url must be an internal path" }, 400);
 	}
-	if (ua && (typeof ua !== "string" || ua.length > 1024)) {
+	if (ua && !isShortText(ua, 1024)) {
 		return c.json({ errno: 1, errmsg: "ua is too long (max 1024 chars)" }, 400);
 	}
+	const parentId = pid == null ? null : Number(pid);
+	const rootId = rid == null ? null : Number(rid);
+	if (
+		(pid != null &&
+			(typeof parentId !== "number" || !Number.isSafeInteger(parentId) || parentId < 1)) ||
+		(rid != null &&
+			(typeof rootId !== "number" || !Number.isSafeInteger(rootId) || rootId < 1))
+	) {
+		return c.json({ errno: 1, errmsg: "pid and rid must be positive integers" }, 400);
+	}
+	if (!(await verifyTurnstile(c.env, body.turnstile, ip))) {
+		return c.json({ errno: 1, errmsg: "Captcha verification failed" }, 403);
+	}
 
-	const ip = c.req.header("CF-Connecting-IP") || "";
 	const userInfo = c.get("userInfo");
 
 	// Determine initial status:
@@ -130,14 +152,14 @@ commentRoutes.post("/", async (c) => {
 		renderedComment,
 		comment,
 		ip,
-		link || "",
+		link ? safeHttpUrl(link) : "",
 		userInfo?.email || mail || "",
 		userInfo?.display_name || nick || "",
-		pid || null,
-		rid || null,
+		parentId,
+		rootId,
 		status,
 		ua || "",
-		url,
+		pagePath,
 	);
 	const location = parseRegion(c.req.raw.cf);
 	const statements = [statement];
@@ -167,7 +189,7 @@ commentRoutes.post("/", async (c) => {
 				mail: userInfo?.email || mail || "",
 				ip,
 				ua: ua || "",
-				pageUrl: url,
+				pageUrl: pagePath,
 				userInfo,
 				currentStatus: status,
 			}).catch((err) =>
@@ -193,6 +215,9 @@ commentRoutes.put("/:id", async (c) => {
 	const id = c.req.param("id");
 	const userInfo = c.get("userInfo");
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const isAdmin = userInfo?.type === "administrator";
 
 	// Anonymous likes may only touch public comments. Never expose moderated content.
@@ -228,7 +253,34 @@ commentRoutes.put("/:id", async (c) => {
 	const updates: string[] = [];
 	const values: unknown[] = [];
 
+	if (body.comment !== undefined && !isShortText(body.comment, 65536)) {
+		return c.json({ errno: 1, errmsg: "comment is too long (max 64KB)" }, 400);
+	}
+	if (body.nick !== undefined && !isShortText(body.nick)) {
+		return c.json({ errno: 1, errmsg: "nick is too long" }, 400);
+	}
+	if (body.mail !== undefined && !isShortText(body.mail)) {
+		return c.json({ errno: 1, errmsg: "mail is too long" }, 400);
+	}
+	if (body.link !== undefined && body.link && !safeHttpUrl(body.link)) {
+		return c.json({ errno: 1, errmsg: "link must be an http(s) URL" }, 400);
+	}
+	if (body.url !== undefined && body.url && !safePagePath(body.url)) {
+		return c.json({ errno: 1, errmsg: "url must be an internal path" }, 400);
+	}
+	if (body.ua !== undefined && !isShortText(body.ua, 1024)) {
+		return c.json({ errno: 1, errmsg: "ua is too long" }, 400);
+	}
+	if (body.ip !== undefined && !isShortText(body.ip, 128)) {
+		return c.json({ errno: 1, errmsg: "ip is too long" }, 400);
+	}
+	if (body.like !== undefined && typeof body.like === "number" && !Number.isFinite(body.like)) {
+		return c.json({ errno: 1, errmsg: "like is invalid" }, 400);
+	}
 	if (body.status !== undefined) {
+		if (!["approved", "waiting", "spam"].includes(String(body.status))) {
+			return c.json({ errno: 1, errmsg: "status is invalid" }, 400);
+		}
 		updates.push("status = ?");
 		values.push(body.status);
 	}
@@ -655,14 +707,24 @@ async function getAdminCommentList(c: any) {
 		.bind(...params, pageSize, offset)
 		.all();
 
+	const statusCounts = await c.env.DB.prepare(
+		"SELECT status, COUNT(*) AS count FROM wl_Comment GROUP BY status",
+	).all();
+	const countByStatus = new Map(
+		statusCounts.results.map((row: { status: string; count: number }) => [
+			row.status,
+			Number(row.count) || 0,
+		]),
+	);
+
 	return c.json({
 		errno: 0,
 		errmsg: "",
 		data: {
 			page,
 			pageSize,
-			spamCount: 0,
-			waitingCount: 0,
+			spamCount: countByStatus.get("spam") || 0,
+			waitingCount: countByStatus.get("waiting") || 0,
 			totalPages: Math.ceil(((countResult?.count as number) || 0) / pageSize),
 			data: await formatComments(result.results, c.env, true),
 		},

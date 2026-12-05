@@ -26,7 +26,6 @@ const staticPaths = [
   "/links",
   "/now",
   "/about",
-  "/search",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

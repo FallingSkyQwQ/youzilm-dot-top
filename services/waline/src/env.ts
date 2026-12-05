@@ -1,6 +1,15 @@
+export interface RateLimitBinding {
+	limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
 	// D1 Database
 	DB: D1Database;
+
+	// Optional Cloudflare rate limiting bindings. They are absent in local
+	// tests and when the Worker is deployed without the [[ratelimits]] block.
+	COMMENT_RATE_LIMITER?: RateLimitBinding;
+	AUTH_RATE_LIMITER?: RateLimitBinding;
 
 	// Environment variables
 	JWT_SECRET?: string;

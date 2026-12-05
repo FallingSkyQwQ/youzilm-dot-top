@@ -14,9 +14,9 @@ This page records what I am doing lately, updated irregularly.
 
 ## Recently read
 
-- *The Time Migration* by Liu Cixin
+- Finished 2 of Andy Weir's 3 books; still need *Artemis*
 
 
 ## About this page
 
-The `/now` page is an idea from Derek Sivers. It is more temporary than an about page。
+The `/now` page is an idea from Derek Sivers. It is more temporary than an about page.

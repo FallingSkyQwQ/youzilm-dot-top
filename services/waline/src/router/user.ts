@@ -3,6 +3,8 @@ import type { Env, Variables } from "../env.js";
 import { getAvatar, proxyAvatar } from "../utils/avatar.js";
 import { getLevel, parseLevels } from "../utils/display.js";
 import { hashPassword } from "../utils/password.js";
+import { allowRequest, clientIp, rateLimited } from "../utils/rate-limit.js";
+import { isEmail, isPassword, isShortText, safeHttpUrl } from "../utils/validation.js";
 
 export const userRoutes = new Hono<{
 	Bindings: Env;
@@ -113,10 +115,26 @@ userRoutes.get("/", async (c) => {
  */
 userRoutes.post("/", async (c) => {
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const { display_name, email, password, url } = body;
 
-	if (!email || !password) {
-		return c.json({ errno: 1, errmsg: "email and password are required" }, 400);
+	const ip = clientIp(c.req.raw);
+	if (!(await allowRequest(c.env.AUTH_RATE_LIMITER, `register:${ip}`))) {
+		return rateLimited(c);
+	}
+	if (!isEmail(email) || !isPassword(password)) {
+		return c.json(
+			{ errno: 1, errmsg: "email or password is invalid" },
+			400,
+		);
+	}
+	if (display_name && !isShortText(display_name)) {
+		return c.json({ errno: 1, errmsg: "display_name is too long" }, 400);
+	}
+	if (url && !safeHttpUrl(url)) {
+		return c.json({ errno: 1, errmsg: "url must be an http(s) URL" }, 400);
 	}
 
 	// Check if email exists
@@ -186,24 +204,42 @@ userRoutes.put("/:id", async (c) => {
 	}
 
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const updates: string[] = [];
 	const values: unknown[] = [];
 
 	const allowedFields = ["display_name", "url", "avatar", "label"];
 	for (const field of allowedFields) {
-		if (body[field] !== undefined) {
-			updates.push(`${field} = ?`);
-			values.push(body[field]);
+		if (body[field] === undefined) continue;
+		if (field === "url" || field === "avatar") {
+			if (body[field] && !safeHttpUrl(body[field])) {
+				return c.json({ errno: 1, errmsg: `${field} must be an http(s) URL` }, 400);
+			}
+			if (typeof body[field] !== "string" || body[field].length > 2048) {
+				return c.json({ errno: 1, errmsg: `${field} is too long` }, 400);
+			}
+		} else if (!isShortText(body[field])) {
+			return c.json({ errno: 1, errmsg: `${field} is too long` }, 400);
 		}
+		updates.push(`${field} = ?`);
+		values.push(String(body[field]));
 	}
 
-	if (body.password) {
+	if (body.password !== undefined) {
+		if (!isPassword(body.password)) {
+			return c.json({ errno: 1, errmsg: "password is invalid" }, 400);
+		}
 		updates.push("password = ?");
 		values.push(await hashPassword(body.password));
 	}
 
 	// Admin-only fields
 	if (isAdmin && body.type !== undefined) {
+		if (!isShortText(body.type, 32)) {
+			return c.json({ errno: 1, errmsg: "type is invalid" }, 400);
+		}
 		updates.push("type = ?");
 		values.push(body.type);
 	}

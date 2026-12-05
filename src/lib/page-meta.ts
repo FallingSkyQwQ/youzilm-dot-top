@@ -88,7 +88,7 @@ export function postMetadata(locale: Locale, slug: string): Metadata {
 
 export function tagMetadata(locale: Locale, key: string): Metadata {
   const tag = getTag(locale, key);
-  if (!tag) return {};
+  if (!tag || tag.count === 0) return {};
   return pageMetadata({
     locale,
     title: `#${tag.label}`,

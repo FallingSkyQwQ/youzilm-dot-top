@@ -21,6 +21,7 @@ import remarkMath from "remark-math";
 import remarkAlert from "remark-github-blockquote-alert";
 import remarkRehype from "remark-rehype";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeKatex from "rehype-katex";
@@ -275,9 +276,10 @@ function rehypeCensor(notice) {
  * rehype plugin: wrap local images in figures, add dimensions and lazy loading.
  */
 function rehypeImages() {
-  function decorate(image) {
+  function decorate(image, firstImage) {
     const props = image.properties || (image.properties = {});
-    props.loading = "lazy";
+    props.loading = firstImage ? "eager" : "lazy";
+    if (firstImage) props.fetchPriority = "high";
     props.decoding = "async";
     props["data-zoomable"] = "";
 
@@ -314,6 +316,12 @@ function rehypeImages() {
   }
 
   return (tree) => {
+    let firstImage = true;
+    const decorateImage = (image) => {
+      decorate(image, firstImage);
+      firstImage = false;
+    };
+
     function walk(parent) {
       if (!parent.children) return;
       const next = [];
@@ -334,16 +342,18 @@ function rehypeImages() {
             ? meaningful[0]
             : null;
           if (image) {
-            decorate(image);
+            decorateImage(image);
             if (image.properties?.title) {
               next.push(toFigure(image, image.properties.title));
-              continue;
+            } else {
+              next.push(node);
             }
+            continue;
           }
         }
 
         if (node.tagName === "img") {
-          decorate(node);
+          decorateImage(node);
           if (node.properties?.title && parent.tagName !== "a" && parent.tagName !== "p") {
             next.push(toFigure(node, node.properties.title));
             continue;
@@ -478,6 +488,23 @@ function rehypeCodeBlocks(lang, options) {
   };
 }
 
+/**
+ * Raw HTML is allowed in Markdown for small conveniences such as
+ * <details> blocks, but it must still be sanitized: a post is rendered with
+ * dangerouslySetInnerHTML, so an accidentally pasted script would otherwise
+ * run on every visit. Keep the default allowlist and add the image metadata
+ * that the Markdown pipeline needs before rehypeImages runs.
+ */
+const sanitizeSchema = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames || []), "censor"],
+  attributes: {
+    ...defaultSchema.attributes,
+    censor: ["className"],
+    img: [...(defaultSchema.attributes?.img || []), "alt", "title", "width", "height"],
+  },
+};
+
 const processorCache = new Map();
 
 function getProcessor(lang) {
@@ -493,6 +520,7 @@ function getProcessor(lang) {
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypePreserveMeta)
     .use(rehypeRaw)
+    .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeCensor, options.censor)
     .use(rehypeSlug)
     .use(rehypeCollectToc, toc)
@@ -563,8 +591,18 @@ async function loadPosts(tags) {
       const raw = await fs.readFile(file, "utf8");
       const { data, content } = matter(raw);
       const slug = path.basename(file, ".md");
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+        warn(`skipping ${path.relative(ROOT, file)}: slug must use lowercase letters, numbers, and hyphens`);
+        continue;
+      }
       const date = normalizeDate(data.date);
-      if (!date) {
+      const parsedDate = date ? new Date(`${date}T00:00:00Z`) : null;
+      if (
+        !date ||
+        !parsedDate ||
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== date
+      ) {
         warn(`skipping ${path.relative(ROOT, file)}: missing or invalid "date"`);
         continue;
       }

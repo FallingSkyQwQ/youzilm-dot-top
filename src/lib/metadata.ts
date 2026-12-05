@@ -2,15 +2,12 @@ import type { Metadata } from "next";
 import { getDict, htmlLang, localePath, type Locale } from "./i18n";
 import { SITE } from "./site";
 
-function ogImage(locale: Locale) {
+function ogImage(locale: Locale, d = getDict(locale)) {
   return {
     url: "/og.png",
     width: 1200,
     height: 630,
-    alt:
-      locale === "zh"
-        ? "柚子的blog — 写代码，也写字。"
-        : "youzilm — code, and the occasional essay.",
+    alt: `${d.siteName} — ${d.siteTagline}`,
   };
 }
 

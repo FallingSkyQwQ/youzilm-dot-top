@@ -72,10 +72,20 @@ settingsRoutes.put("/", async (c) => {
 	}
 
 	const body = await c.req.json();
+	if (!body || typeof body !== "object" || Array.isArray(body)) {
+		return c.json({ errno: 1, errmsg: "Invalid request body" }, 400);
+	}
 	const stmts: D1PreparedStatement[] = [];
 
+	const MASKED_KEYS = new Set(["llm_api_key", "akismet_key"]);
 	for (const [key, value] of Object.entries(body)) {
 		if (!ALLOWED_KEYS.has(key)) continue;
+		// The settings page receives masked keys from GET. Saving the page
+		// without editing a key must not overwrite the real secret with the
+		// mask (for example "sk-a****bcde").
+		if (MASKED_KEYS.has(key) && typeof value === "string" && value.includes("****")) {
+			continue;
+		}
 		stmts.push(
 			c.env.DB.prepare(
 				`INSERT INTO wl_Settings (key, value, updatedAt) VALUES (?, ?, datetime('now'))

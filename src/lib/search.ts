@@ -121,7 +121,9 @@ let cached: Promise<SearchEngine> | null = null;
 
 export function loadSearchIndex(): Promise<SearchEngine> {
   if (!cached) {
-    cached = fetch("/search-index.json", { cache: "force-cache" })
+    // Revalidate the public index: a new deploy reuses the same URL, so
+    // force-cache would keep serving an old search index indefinitely.
+    cached = fetch("/search-index.json", { cache: "no-cache" })
       .then(async (response) => {
         if (!response.ok) throw new Error(`search index: ${response.status}`);
         return (await response.json()) as SearchPayload;

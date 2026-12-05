@@ -46,6 +46,7 @@ export function WalineComments({
           imageUploader: false,
           dark: false,
           noCopyright: false,
+          turnstileKey: SITE.turnstileKey || undefined,
         });
 
         if (!instance) {

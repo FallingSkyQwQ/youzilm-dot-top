@@ -2,19 +2,25 @@
  * Waline frontend UI page HTML
  * Returns the exact original Waline server root page
  */
-export function getWalinePage(): string {
+export function safeClientVersion(value: string | undefined): string {
+	const version = (value || "v3").trim();
+	return /^(?:v?\d+(?:\.\d+)*|latest)$/.test(version) ? version : "v3";
+}
+
+export function getWalinePage(clientVersion?: string): string {
+	const version = safeClientVersion(clientVersion);
 	return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Waline Example</title>
+  <title>Waline</title>
 </head>
 <body>
   <div id="waline" style="max-width: 800px;margin: 0 auto;"></div>
-  <link href='//unpkg.com/@waline/client@v3/dist/waline.css' rel='stylesheet' />
+  <link href='//unpkg.com/@waline/client@${version}/dist/waline.css' rel='stylesheet' />
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@${version}/dist/waline.js';
 
     console.log(
       '%c @waline/server %c v1.32.3 ',
